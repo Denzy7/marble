@@ -35,6 +35,7 @@
 
 #include <QPointer>
 #include <QPainter>
+#include <QPainterPath>
 
 using namespace Marble;
 
@@ -48,7 +49,7 @@ public:
     StackedTile *createTile( const QVector<QSharedPointer<TextureTile> > &tiles ) const;
 
     void renderGroundOverlays( QImage *tileImage, const QVector<QSharedPointer<TextureTile> > &tiles ) const;
-    void paintSunShading( QImage *tileImage, const TileId &id ) const;
+    void paintSunShading(QImage *tileImage, const TileId &id ) const;
     void paintTileId( QImage *tileImage, const TileId &id ) const;
 
     void detectMaxTileLevel();
@@ -64,6 +65,7 @@ public:
     int m_levelZeroColumns;
     int m_levelZeroRows;
     bool m_showSunShading;
+    qreal m_sunShadingDimFactor = 0.35; // 0.60
     bool m_showCityLights;
     bool m_showTileId;
 };
@@ -301,7 +303,7 @@ void MergedLayerDecorator::Private::renderGroundOverlays( QImage *tileImage, con
     }
 }
 
-StackedTile *MergedLayerDecorator::loadTile( const TileId &stackedTileId )
+StackedTile *MergedLayerDecorator::loadTile( const TileId &stackedTileId ,QHash<QString, QString> keys)
 {
     const QVector<const GeoSceneTextureTileDataset *> textureLayers = d->findRelevantTextureLayers( stackedTileId );
     QVector<QSharedPointer<TextureTile> > tiles;
@@ -320,7 +322,7 @@ StackedTile *MergedLayerDecorator::loadTile( const TileId &stackedTileId )
         }
 
         const GeoSceneTextureTileDataset *const textureLayer = static_cast<const GeoSceneTextureTileDataset *>( layer );
-        const QImage tileImage = d->m_tileLoader->loadTileImage( textureLayer, tileId, DownloadBrowse );
+        const QImage tileImage = d->m_tileLoader->loadTileImage( textureLayer, tileId, DownloadBrowse , keys);
 
         QSharedPointer<TextureTile> tile( new TextureTile( tileId, tileImage, blending ) );
         tiles.append( tile );
@@ -384,15 +386,25 @@ StackedTile *MergedLayerDecorator::updateTile( const StackedTile &stackedTile, c
     return d->createTile( tiles );
 }
 
-void MergedLayerDecorator::downloadStackedTile( const TileId &id, DownloadUsage usage )
+void MergedLayerDecorator::downloadStackedTile( const TileId &id, DownloadUsage usage, QHash<QString, QString> keys )
 {
     const QVector<const GeoSceneTextureTileDataset *> textureLayers = d->findRelevantTextureLayers( id );
 
     foreach ( const GeoSceneTextureTileDataset *textureLayer, textureLayers ) {
         if ( TileLoader::tileStatus( textureLayer, id ) != TileLoader::Available || usage == DownloadBrowse ) {
-            d->m_tileLoader->downloadTile( textureLayer, id, usage );
+            d->m_tileLoader->downloadTile( textureLayer, id, usage, keys);
         }
     }
+}
+
+void MergedLayerDecorator::setSunShadingDimFactor( qreal dimFactor)
+{
+  d->m_sunShadingDimFactor = dimFactor;
+}
+
+qreal MergedLayerDecorator::sunShadingDimFactor( )
+{
+  return d->m_sunShadingDimFactor;
 }
 
 void MergedLayerDecorator::setShowSunShading( bool show )
@@ -442,8 +454,8 @@ void MergedLayerDecorator::Private::paintSunShading( QImage *tileImage, const Ti
 
     for ( int cur_y = 0; cur_y < tileHeight; ++cur_y ) {
         const qreal lat = lat_scale * ( id.y() * tileHeight + cur_y ) - 0.5*M_PI;
-        const qreal a = sin( (lat+DEG2RAD * m_sunLocator->getLat() )/2.0 );
-        const qreal c = cos(lat)*cos( -DEG2RAD * m_sunLocator->getLat() );
+        const qreal a = sin( (lat+DEG2RAD * m_sunLocator->getLat() * 2.)/2.0 );
+        const qreal c = cos(lat)*cos( -DEG2RAD * m_sunLocator->getLat() * 2.);
 
         QRgb* scanline = (QRgb*)tileImage->scanLine( cur_y );
 
@@ -471,7 +483,7 @@ void MergedLayerDecorator::Private::paintSunShading( QImage *tileImage, const Ti
                 }
                 if ( shade == lastShade && shade == 0.0 ) {
                     for ( int t = 0; t < n; ++t ) {
-                        m_sunLocator->shadePixel( *scanline, shade );
+                        m_sunLocator->shadePixel( *scanline, shade, m_sunShadingDimFactor );
                         ++scanline;
                     }
                     cur_x += n;
@@ -480,7 +492,7 @@ void MergedLayerDecorator::Private::paintSunShading( QImage *tileImage, const Ti
                 for ( int t = 0; t < n ; ++t ) {
                     const qreal lon   = lon_scale * ( id.x() * tileWidth + cur_x );
                     shade = m_sunLocator->shading( lon, a, c );
-                    m_sunLocator->shadePixel( *scanline, shade );
+                    m_sunLocator->shadePixel( *scanline, shade, m_sunShadingDimFactor );
                     ++scanline;
                     ++cur_x;
                 }
@@ -491,7 +503,7 @@ void MergedLayerDecorator::Private::paintSunShading( QImage *tileImage, const Ti
                 if ( cur_x < tileWidth ) {
                     const qreal lon   = lon_scale * ( id.x() * tileWidth + cur_x );
                     shade = m_sunLocator->shading( lon, a, c );
-                    m_sunLocator->shadePixel( *scanline, shade );
+                    m_sunLocator->shadePixel( *scanline, shade, m_sunShadingDimFactor );
                     ++scanline;
                     ++cur_x;
                 }

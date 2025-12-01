@@ -4,7 +4,17 @@ project(marble)
 
 ####################################################
 # CMake Settings
+
+add_compile_options(-Wno-deprecated-copy -Wno-deprecated-declarations, -Wno-unknown-warning-option)
+
 SET(CMAKE_COLOR_MAKEFILE ON)
+
+if( WIN32 )
+  SET(CMAKE_COLOR_MAKEFILE OFF)
+  SET(CMAKE_COLOR_DIAGNOSTICS OFF)
+  add_compile_options(-fdiagnostics-color=never)
+endif()
+
 # SET(CMAKE_SKIP_RPATH ON)
 
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
@@ -88,8 +98,6 @@ endif()
 find_package(Qt5Core ${REQUIRED_QT_VERSION} REQUIRED)
 find_package(Qt5Xml ${REQUIRED_QT_VERSION} REQUIRED)
 find_package(Qt5Network ${REQUIRED_QT_VERSION} REQUIRED)
-find_package(Qt5Test ${REQUIRED_QT_VERSION} REQUIRED)
-find_package(Qt5Script ${REQUIRED_QT_VERSION} REQUIRED)
 find_package(Qt5Widgets ${REQUIRED_QT_VERSION} REQUIRED)
 find_package(Qt5Svg ${REQUIRED_QT_VERSION} REQUIRED)
 find_package(Qt5Sql ${REQUIRED_QT_VERSION} REQUIRED)
@@ -103,8 +111,9 @@ if(CMAKE_SYSTEM_NAME STREQUAL Android)
    find_package(Qt5Multimedia ${REQUIRED_QT_VERSION} REQUIRED)
    set ( MARBLE_NO_WEBKITWIDGETS TRUE )
 else()
-   find_package(Qt5WebKit ${REQUIRED_QT_VERSION})
-   find_package(Qt5WebKitWidgets ${REQUIRED_QT_VERSION})
+# Have to disable these since the wrong webkit is found on Linux
+#   find_package(Qt5WebKit ${REQUIRED_QT_VERSION})
+#   find_package(Qt5WebKitWidgets ${REQUIRED_QT_VERSION})
 
    if ( NOT Qt5WebKitWidgets_FOUND )
      set ( MARBLE_NO_WEBKITWIDGETS TRUE )
@@ -138,23 +147,7 @@ if( WIN32 )
 endif( WIN32 )
 
 ####################################################
-# build unit tests
-
-INCLUDE (CTest)
-ENABLE_TESTING()
-
-option( BUILD_MARBLE_TESTS "Build unit tests" ON )
-add_feature_info("Unit tests" BUILD_MARBLE_TESTS "Build unit tests. Toggle with BUILD_MARBLE_TESTS=YES/NO. 'make test' will run all.")
-
-if( BUILD_MARBLE_TESTS )
-#  SET (TEST_DATA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/tests/test_data")
-  #where unit test binaries should be installed to and run from
-#  SET (MARBLE_TEST_DIR   ${CMAKE_CURRENT_BINARY_DIR}/tests)
-endif( BUILD_MARBLE_TESTS )
-
-####################################################
 set (PEDANTIC FALSE CACHE BOOL "Determines if we should compile with -Wall -Werror.")
-set (ENABLE_TESTS FALSE CACHE BOOL "Build unit tests?")
 set (WITH_DESIGNER_PLUGIN TRUE CACHE BOOL "Build plugins for Qt Designer")
 add_feature_info("Qt Designer plugins" WITH_DESIGNER_PLUGIN "Marble widget support in Qt Designer. Toggle with WITH_DESIGNER_PLUGIN=YES/NO")
 
@@ -170,6 +163,7 @@ if(WIN32)
     set(data_dir data)
     set(plugin_dir plugins)
 elseif(APPLE)
+#    set(CMAKE_OSX_DEPLOYMENT_TARGET 10.13)
     # needed for finding bundle path in e.g. katlasdir.h
     FIND_LIBRARY(APP_SERVICES_LIBRARY ApplicationServices )
     MARK_AS_ADVANCED (APP_SERVICES_LIBRARY)
@@ -192,11 +186,11 @@ else() # Linux / bsd etc...
 endif()
 
 if(NOT ICON_INSTALL_DIR)
-	set(ICON_INSTALL_DIR ${CMAKE_INSTALL_FULL_DATAROOTDIR}/icons)
+  set(ICON_INSTALL_DIR ${CMAKE_INSTALL_FULL_DATAROOTDIR}/icons)
 endif(NOT ICON_INSTALL_DIR)
 
 if(NOT APPS_INSTALL_DIR)
-	set(APPS_INSTALL_DIR ${CMAKE_INSTALL_FULL_DATAROOTDIR}/applications)
+  set(APPS_INSTALL_DIR ${CMAKE_INSTALL_FULL_DATAROOTDIR}/applications)
 endif(NOT APPS_INSTALL_DIR)
 
 if(NOT INCLUDE_INSTALL_DIR)
@@ -303,8 +297,6 @@ add_subdirectory(src)
 add_subdirectory(data)
 
 include(DistTarget)
-
-add_subdirectory(tests)
 
 option(BUILD_MARBLE_TOOLS "Build various tools related to Marble" OFF)
 add_feature_info("Marble tools" BUILD_MARBLE_TOOLS "Build various Marble tools for e.g. file format conversion. Toggle with BUILD_MARBLE_TOOLS=YES/NO.")

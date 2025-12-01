@@ -686,6 +686,10 @@ void MarbleMap::setProjection( Projection projection )
     emit visibleLatLonAltBoxChanged( d->m_viewport.viewLatLonAltBox() );
 }
 
+void MarbleMap::setKeys(QHash<QString, QString> keys)
+{
+  d->m_textureLayer.setKeys(keys);
+}
 
 bool MarbleMap::screenCoordinates( qreal lon, qreal lat,
                                    qreal& x, qreal& y ) const
@@ -914,7 +918,7 @@ void MarbleMapPrivate::updateMapTheme()
                         tileCreatorDlg->setSummary( m_model->mapTheme()->head()->name(),
                                                     m_model->mapTheme()->head()->description() );
                         tileCreatorDlg->exec();
-                        if ( TileLoader::baseTilesAvailable( *vectorTile ) ) {
+                        if ( TileLoader::baseTilesAvailable( *vectorTile  ) ) {
                             qDebug() << "Base tiles for" << sourceDir << "successfully created.";
                         } else {
                             qDebug() << "Some or all base tiles for" << sourceDir << "could not be created.";
@@ -923,7 +927,7 @@ void MarbleMapPrivate::updateMapTheme()
                         delete tileCreatorDlg;
                     }
 
-                    if ( TileLoader::baseTilesAvailable( *vectorTile ) ) {
+                    if ( TileLoader::baseTilesAvailable( *vectorTile  ) ) {
                         vectorTiles.append( vectorTile );
                     } else {
                         qWarning() << "Base tiles for" << sourceDir << "not available. Skipping all texture layers.";
@@ -1070,6 +1074,11 @@ void MarbleMap::setShowClouds( bool visible )
 void MarbleMap::setShowSunShading( bool visible )
 {
     d->m_textureLayer.setShowSunShading( visible );
+}
+
+void MarbleMap::setSunShadingDimFactor( qreal dimFactor )
+{
+  d->m_textureLayer.setSunShadingDimFactor( dimFactor );
 }
 
 void MarbleMap::setShowCityLights( bool visible )
@@ -1225,7 +1234,7 @@ AngleUnit MarbleMap::defaultAngleUnit() const
     if ( GeoDataCoordinates::defaultNotation() == GeoDataCoordinates::Decimal ) {
         return DecimalDegree;
     } else if ( GeoDataCoordinates::defaultNotation() == GeoDataCoordinates::UTM ) {
-    	return UTM;
+      return UTM;
     }
 
     return DMSDegree;

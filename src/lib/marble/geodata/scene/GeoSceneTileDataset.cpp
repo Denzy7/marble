@@ -65,6 +65,16 @@ void GeoSceneTileDataset::setSourceDir( const QString& sourceDir )
     m_sourceDir = sourceDir;
 }
 
+QString GeoSceneTileDataset::documentPath() const
+{
+    return m_documentPath;
+}
+
+void GeoSceneTileDataset::setDocumentPath(const QString& docPath)
+{
+    m_documentPath = docPath;
+}
+
 QString GeoSceneTileDataset::installMap() const
 {
     return m_installMap;
@@ -220,7 +230,7 @@ void GeoSceneTileDataset::setProjection( const Projection projection )
 
 // Even though this method changes the internal state, it may be const
 // because the compiler is forced to invoke this method for different TileIds.
-QUrl GeoSceneTileDataset::downloadUrl( const TileId &id ) const
+QUrl GeoSceneTileDataset::downloadUrl( const TileId &id ,QHash<QString, QString> keys) const
 {
     // default download url
     if ( m_downloadUrls.empty() ) {
@@ -229,13 +239,13 @@ QUrl GeoSceneTileDataset::downloadUrl( const TileId &id ) const
                                      .arg(m_serverLayout->sourceDir()));
         mDebug() << "No download URL specified for tiles stored in "
                  << m_sourceDir << ", falling back to " << defaultUrl.toString();
-        return m_serverLayout->downloadUrl(defaultUrl, id);
+        return m_serverLayout->downloadUrl(defaultUrl, id, keys);
     }
 
     if ( m_nextUrl == m_downloadUrls.constEnd() )
         m_nextUrl = m_downloadUrls.constBegin();
 
-    const QUrl url = m_serverLayout->downloadUrl( *m_nextUrl, id );
+    const QUrl url = m_serverLayout->downloadUrl( *m_nextUrl, id ,keys);
 
     ++m_nextUrl;
 
@@ -281,6 +291,41 @@ QString GeoSceneTileDataset::relativeTileFileName( const TileId &id ) const
             .arg( id.x() )
             .arg( ( 1<<id.zoomLevel() ) - id.y() - 1 )  //Y coord in TMS runs from bottom to top
             .arg( suffix );
+        break;
+    }
+
+    return relFileName;
+}
+
+QString GeoSceneTileDataset::relativeTileFileNameNoPath( const TileId &id ) const
+{
+    const QString suffix = fileFormat().toLower();
+
+    QString relFileName;
+
+    switch ( m_storageLayoutMode ) {
+    default:
+        mDebug() << Q_FUNC_INFO << "Invalid storage layout mode! Falling back to default.";
+    case GeoSceneTileDataset::Marble:
+        relFileName = QString( "%1/%2/%2_%3.%4" )
+                          .arg( id.zoomLevel() )
+                          .arg( id.y(), tileDigits, 10, QChar('0') )
+                          .arg( id.x(), tileDigits, 10, QChar('0') )
+                          .arg( suffix );
+        break;
+    case GeoSceneTileDataset::OpenStreetMap:
+        relFileName = QString( "%1/%2/%3.%4" )
+                          .arg( id.zoomLevel() )
+                          .arg( id.x() )
+                          .arg( id.y() )
+                          .arg( suffix );
+        break;
+    case GeoSceneTileDataset::TileMapService:
+        relFileName = QString( "%1/%2/%3.%4" )
+                          .arg( id.zoomLevel() )
+                          .arg( id.x() )
+                          .arg( ( 1<<id.zoomLevel() ) - id.y() - 1 )  //Y coord in TMS runs from bottom to top
+                          .arg( suffix );
         break;
     }
 

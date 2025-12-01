@@ -54,6 +54,9 @@ class GEODATA_EXPORT GeoSceneTileDataset : public GeoSceneAbstractDataset
     QString sourceDir() const;
     void setSourceDir( const QString& sourceDir );
 
+    QString documentPath() const;
+    void setDocumentPath( const QString& docPath );
+
     QString installMap() const;
     void setInstallMap( const QString& installMap );
 
@@ -75,7 +78,7 @@ class GEODATA_EXPORT GeoSceneTileDataset : public GeoSceneAbstractDataset
 
     int minimumTileLevel() const;
     void setMinimumTileLevel(int level);
-    
+
     void setTileLevels(const QString &tileLevels);
     QVector<int> tileLevels() const;
 
@@ -96,10 +99,11 @@ class GEODATA_EXPORT GeoSceneTileDataset : public GeoSceneAbstractDataset
      * It implements the round robin for the tile servers.
      * On each invocation the next url is returned.
      */
-    QUrl downloadUrl( const TileId & ) const;
+    QUrl downloadUrl(const TileId & , QHash<QString, QString> keys) const;
     void addDownloadUrl( const QUrl & );
 
     QString relativeTileFileName( const TileId & ) const;
+    QString relativeTileFileNameNoPath( const TileId & ) const;
 
     QString themeStr() const;
 
@@ -111,6 +115,7 @@ class GEODATA_EXPORT GeoSceneTileDataset : public GeoSceneAbstractDataset
     QStringList hostNames() const;
 
     QString m_sourceDir;
+    QString m_documentPath;
     QString m_installMap;
     StorageLayout m_storageLayoutMode;
     const ServerLayout *m_serverLayout;
